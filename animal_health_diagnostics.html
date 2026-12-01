@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PetCare AI - Animal Diagnostics Expert System</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .body-part {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .body-part:hover {
+            fill: #3b82f6;
+            filter: drop-shadow(0 0 6px rgba(59, 130, 246, 0.5));
+        }
+        .body-part.selected {
+            fill: #2563eb;
+            stroke: #1d4ed8;
+            stroke-width: 2;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Top Emergency Bar -->
+    <div class="bg-rose-600 text-white text-xs sm:text-sm py-2 px-4 text-center font-medium flex items-center justify-center gap-2 shadow-sm">
+        <i data-lucide="alert-triangle" class="w-4 h-4 animate-pulse"></i>
+        <span>If your pet is unconscious, bleeding profusely, or severely struggling to breathe, contact an Emergency Vet immediately!</span>
+    </div>
+
+    <!-- Header Navigation -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-600 text-white p-2 rounded-xl shadow-md shadow-blue-500/20">
+                    <i data-lucide="activity" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-900 leading-none text-lg">PetCare Expert System</h1>
+                    <span class="text-xs text-slate-500 font-medium">Interactive Clinical Decision Support</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="toggleToxicityModal()" class="text-xs sm:text-sm flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition font-medium">
+                    <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                    <span>Toxicity Lookup</span>
+                </button>
+                <button onclick="resetWizard()" class="text-xs sm:text-sm flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition font-medium">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Reset Diagnostic</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 md:p-8">
+        
+        <!-- Progress Stepper -->
+        <div class="mb-8" id="stepper-container">
+            <div class="flex items-center justify-between max-w-2xl mx-auto relative">
+                <!-- Line -->
+                <div class="absolute top-1/2 left-0 right-0 -translate-y-1/2 h-1 bg-slate-200 -z-0"></div>
+                <div id="progress-bar" class="absolute top-1/2 left-0 -translate-y-1/2 h-1 bg-blue-600 -z-0 transition-all duration-300 w-0"></div>
+
+                <!-- Step 1 -->
+                <div class="flex flex-col items-center gap-1 relative z-10">
+                    <div id="step-btn-1" class="w-10 h-10 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center shadow-md transition-all">1</div>
+                    <span class="text-xs font-semibold text-slate-700">Pet Profile</span>
+                </div>
+                <!-- Step 2 -->
+                <div class="flex flex-col items-center gap-1 relative z-10">
+                    <div id="step-btn-2" class="w-10 h-10 rounded-full bg-slate-200 text-slate-500 font-bold flex items-center justify-center transition-all">2</div>
+                    <span class="text-xs font-medium text-slate-400">Triage</span>
+                </div>
+                <!-- Step 3 -->
+                <div class="flex flex-col items-center gap-1 relative z-10">
+                    <div id="step-btn-3" class="w-10 h-10 rounded-full bg-slate-200 text-slate-500 font-bold flex items-center justify-center transition-all">3</div>
+                    <span class="text-xs font-medium text-slate-400">Symptoms</span>
+                </div>
+                <!-- Step 4 -->
+                <div class="flex flex-col items-center gap-1 relative z-10">
+                    <div id="step-btn-4" class="w-10 h-10 rounded-full bg-slate-200 text-slate-500 font-bold flex items-center justify-center transition-all">4</div>
+                    <span class="text-xs font-medium text-slate-400">Diagnosis</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- STEP 1: PET PROFILE -->
+        <div id="step-1" class="step-card bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 transition-all">
+            <div class="mb-6">
+                <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="paw-print" class="w-5 h-5 text-blue-600"></i> Select Patient & Basic Info
+                </h2>
+                <p class="text-slate-500 text-sm mt-1">Tell us about your pet so the expert system can calibrate species-specific risk factors.</p>
+            </div>
+
+            <!-- Species Selection Grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+                <button type="button" onclick="selectSpecies('dog')" id="species-dog" class="species-btn active border-2 border-blue-600 bg-blue-50/50 p-4 rounded-xl flex flex-col items-center gap-2 transition hover:border-blue-500 text-slate-700">
+                    <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-2xl font-bold">🐶</div>
+                    <span class="font-semibold text-sm">Dog</span>
+                </button>
+                <button type="button" onclick="selectSpecies('cat')" id="species-cat" class="species-btn border-2 border-slate-200 p-4 rounded-xl flex flex-col items-center gap-2 transition hover:border-blue-500 text-slate-700">
+                    <div class="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 text-2xl font-bold">🐱</div>
+                    <span class="font-semibold text-sm">Cat</span>
+                </button>
+                <button type="button" onclick="selectSpecies('bird')" id="species-bird" class="species-btn border-2 border-slate-200 p-4 rounded-xl flex flex-col items-center gap-2 transition hover:border-blue-500 text-slate-700">
+                    <div class="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 text-2xl font-bold">🦜</div>
+                    <span class="font-semibold text-sm">Bird</span>
+                </button>
+                <button type="button" onclick="selectSpecies('reptile')" id="species-reptile" class="species-btn border-2 border-slate-200 p-4 rounded-xl flex flex-col items-center gap-2 transition hover:border-blue-500 text-slate-700">
+                    <div class="w-12 h-12 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 text-2xl font-bold">🦎</div>
+                    <span class="font-semibold text-sm">Reptile</span>
+                </button>
+            </div>
+
+            <!-- Profile Form Fields -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Pet Name</label>
+                    <input type="text" id="pet-name" value="Buddy" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm" placeholder="e.g. Max">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Age (Years)</label>
+                    <input type="number" id="pet-age" value="3" min="0" max="40" step="0.5" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Weight (kg)</label>
+                    <input type="number" id="pet-weight" value="12" min="0.1" max="150" step="0.1" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm">
+                </div>
+            </div>
+
+            <div class="flex justify-end">
+                <button onclick="goToStep(2)" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-2.5 rounded-xl flex items-center gap-2 shadow-md shadow-blue-500/20 transition">
+                    <span>Continue to Emergency Triage</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- STEP 2: EMERGENCY TRIAGE SCREENER -->
+        <div id="step-2" class="step-card bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 hidden transition-all">
+            <div class="mb-6 border-b border-slate-100 pb-4">
+                <div class="flex items-center gap-2 text-rose-600 font-semibold text-sm mb-1">
+                    <i data-lucide="shield-alert" class="w-4 h-4"></i> Safety Screener
+                </div>
+                <h2 class="text-xl font-bold text-slate-900">Critical Red-Flag Check</h2>
+                <p class="text-slate-500 text-sm mt-1">Please inspect your pet right now. Does your pet exhibit any of the following severe emergency signs?</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6" id="triage-options">
+                <label class="triage-checkbox border border-slate-200 rounded-xl p-4 flex items-start gap-3 cursor-pointer hover:bg-rose-50/50 hover:border-rose-200 transition">
+                    <input type="checkbox" value="breathing" class="mt-1 w-4 h-4 text-rose-600 rounded border-slate-300 focus:ring-rose-500">
+                    <div>
+                        <span class="font-semibold text-slate-800 text-sm block">Severe Respiratory Distress</span>
+                        <span class="text-xs text-slate-500">Gasping, open-mouth breathing (cats), noisy/struggling air intake.</span>
+                    </div>
+                </label>
+                <label class="triage-checkbox border border-slate-200 rounded-xl p-4 flex items-start gap-3 cursor-pointer hover:bg-rose-50/50 hover:border-rose-200 transition">
+                    <input type="checkbox" value="gums" class="mt-1 w-4 h-4 text-rose-600 rounded border-slate-300 focus:ring-rose-500">
+                    <div>
+                        <span class="font-semibold text-slate-800 text-sm block">Pale, White, or Blue Gums</span>
+                        <span class="text-xs text-slate-500">Indicates circulatory collapse, internal bleeding, or hypoxia.</span>
+                    </div>
+                </label>
+                <label class="triage-checkbox border border-slate-200 rounded-xl p-4 flex items-start gap-3 cursor-pointer hover:bg-rose-50/50 hover:border-rose-200 transition">
+                    <input type="checkbox" value="collapse" class="mt-1 w-4 h-4 text-rose-600 rounded border-slate-300 focus:ring-rose-500">
+                    <div>
+                        <span class="font-semibold text-slate-800 text-sm block">Collapse / Unresponsiveness</span>
+                        <span class="text-xs text-slate-500">Inability to stand, loss of consciousness, or extreme lethargy.</span>
+                    </div>
+                </label>
+                <label class="triage-checkbox border border-slate-200 rounded-xl p-4 flex items-start gap-3 cursor-pointer hover:bg-rose-50/50 hover:border-rose-200 transition">
+                    <input type="checkbox" value="bloat" class="mt-1 w-4 h-4 text-rose-600 rounded border-slate-300 focus:ring-rose-500">
+                    <div>
+                        <span class="font-semibold text-slate-800 text-sm block">Distended Stomach + Dry Heaving</span>
+                        <span class="text-xs text-slate-500">Classic sign of Gastric Torsion (GDV) - high risk in dogs.</span>
+                    </div>
+                </label>
+                <label class="triage-checkbox border border-slate-200 rounded-xl p-4 flex items-start gap-3 cursor-pointer hover:bg-rose-50/50 hover:border-rose-200 transition md:col-span-2">
+                    <input type="checkbox" value="seizure" class="mt-1 w-4 h-4 text-rose-600 rounded border-slate-300 focus:ring-rose-500">
+                    <div>
+                        <span class="font-semibold text-slate-800 text-sm block">Active Seizure or Suspected Severe Poisoning</span>
+                        <span class="text-xs text-slate-500">Continuous tremors, loss of bodily control, or ingestion of known toxins (antifreeze, lilies, rodenticide).</span>
+                    </div>
+                </label>
+            </div>
+
+            <!-- Emergency Triggered Alert Box (Hidden by default) -->
+            <div id="triage-emergency-alert" class="hidden mb-6 bg-rose-50 border-2 border-rose-500 rounded-xl p-4 text-rose-900">
+                <div class="flex items-start gap-3">
+                    <i data-lucide="alert-octagon" class="w-6 h-6 text-rose-600 shrink-0 mt-0.5"></i>
+                    <div>
+                        <h3 class="font-bold text-base text-rose-700">CRITICAL EMERGENCY DETECTED</h3>
+                        <p class="text-xs sm:text-sm mt-1 leading-relaxed">
+                            Based on your selection, your pet is showing life-threatening symptoms. Do not complete this online form. Transport your pet to the nearest emergency veterinary facility immediately.
+                        </p>
+                        <div class="mt-3 flex flex-wrap gap-3">
+                            <a href="tel:911" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-4 py-2 rounded-lg text-xs flex items-center gap-1.5 shadow">
+                                <i data-lucide="phone-call" class="w-4 h-4"></i> Call Emergency Vet
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center">
+                <button onclick="goToStep(1)" class="text-slate-500 hover:text-slate-700 text-sm font-medium flex items-center gap-1">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Back
+                </button>
+                <button onclick="handleTriageNext()" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-2.5 rounded-xl flex items-center gap-2 shadow-md shadow-blue-500/20 transition">
+                    <span>No Emergency Signs - Proceed</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- STEP 3: INTERACTIVE BODY MAP & SYMPTOM WIZARD -->
+        <div id="step-3" class="step-card bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 hidden transition-all">
+            <div class="mb-6">
+                <h2 class="text-xl font-bold text-slate-900">Symptom Localization & Details</h2>
+                <p class="text-slate-500 text-sm mt-1">Select the affected region on the anatomical diagram, then choose specific clinical signs.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                
+                <!-- Body Map Column (5 cols) -->
+                <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 block">Interactive Body Diagram</span>
+                    
+                    <!-- SVG Interactive Pet Outline -->
+                    <div class="relative w-full max-w-[260px] mx-auto py-2">
+                        <svg viewBox="0 0 200 240" class="w-full h-auto drop-shadow-sm" id="body-map-svg">
+                            <!-- Background silhouette -->
+                            <g fill="#e2e8f0" stroke="#cbd5e1" stroke-width="2">
+                                <!-- Head/Ears -->
+                                <path id="part-ears" class="body-part" d="M70,35 Q60,10 75,15 Q85,25 90,40 Z M130,35 Q140,10 125,15 Q115,25 110,40 Z" />
+                                <path id="part-head" class="body-part" d="M75,40 C75,25 125,25 125,40 C135,60 130,80 100,80 C70,80 65,60 75,40 Z" />
+                                <!-- Eyes/Mouth region overlay inside head -->
+                                <circle id="part-eyes" class="body-part" cx="88" cy="48" r="7" />
+                                <circle id="part-eyes-r" class="body-part" cx="112" cy="48" r="7" />
+                                <path id="part-mouth" class="body-part" d="M90,62 Q100,72 110,62 Q100,66 90,62 Z" />
+                                
+                                <!-- Body/Abdomen -->
+                                <path id="part-abdomen" class="body-part" d="M70,80 C50,95 50,150 70,170 C90,185 110,185 130,170 C150,150 150,95 130,80 Z" />
+                                
+                                <!-- Limbs/Paws -->
+                                <path id="part-paws-fl" class="body-part" d="M65,140 L55,210 Q50,225 65,225 Q75,225 75,210 L78,160 Z" />
+                                <path id="part-paws-fr" class="body-part" d="M135,140 L145,210 Q150,225 135,225 Q125,225 125,210 L122,160 Z" />
+                                
+                                <!-- Tail -->
+                                <path id="part-coat" class="body-part" d="M130,165 Q175,170 165,130 Q155,145 128,155 Z" />
+                            </g>
+                        </svg>
+                    </div>
+
+                    <!-- Selected Zone Pills -->
+                    <div class="mt-3 flex flex-wrap justify-center gap-1.5" id="zone-tags">
+                        <span class="text-xs bg-blue-100 text-blue-700 px-2.5 py-1 rounded-full font-medium" id="current-zone-label">Active Zone: Head & Eyes</span>
+                    </div>
+                </div>
+
+                <!-- Questionnaire Column (7 cols) -->
+                <div class="lg:col-span-7 flex flex-col justify-between">
+                    <div>
+                        <!-- Region Selector Tabs -->
+                        <div class="flex overflow-x-auto gap-2 pb-2 mb-4 border-b border-slate-100 text-xs font-medium">
+                            <button onclick="setBodyRegion('head')" id="tab-head" class="region-tab px-3 py-1.5 rounded-lg bg-blue-600 text-white shrink-0">Head & Eyes</button>
+                            <button onclick="setBodyRegion('digestive')" id="tab-digestive" class="region-tab px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">Abdomen / Stomach</button>
+                            <button onclick="setBodyRegion('skin')" id="tab-skin" class="region-tab px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">Skin & Coat</button>
+                            <button onclick="setBodyRegion('limbs')" id="tab-limbs" class="region-tab px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">Paws & Joints</button>
+                        </div>
+
+                        <!-- Dynamic Questions Area -->
+                        <div id="symptom-questions-container" class="space-y-4">
+                            <!-- Questions will be rendered via JS based on selected region -->
+                        </div>
+
+                        <!-- Additional Context -->
+                        <div class="mt-6 pt-4 border-t border-slate-100">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Symptom Duration</label>
+                            <select id="symptom-duration" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500">
+                                <option value="recent">Less than 24 hours (Sudden onset)</option>
+                                <option value="few_days" selected>1 to 3 days</option>
+                                <option value="week">4 to 7 days</option>
+                                <option value="chronic">More than 1 week (Chronic)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between items-center mt-8">
+                        <button onclick="goToStep(2)" class="text-slate-500 hover:text-slate-700 text-sm font-medium flex items-center gap-1">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i> Back
+                        </button>
+                        <button onclick="runInferenceEngine()" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-2.5 rounded-xl flex items-center gap-2 shadow-md shadow-blue-500/20 transition">
+                            <i data-lucide="cpu" class="w-4 h-4"></i>
+                            <span>Generate Diagnosis</span>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- STEP 4: RESULTS & DIAGNOSTIC REPORT -->
+        <div id="step-4" class="step-card bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 hidden transition-all">
+            
+            <!-- Result Header with Urgency Banner -->
+            <div id="urgency-banner" class="rounded-xl p-5 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-amber-50 border border-amber-200 text-amber-900">
+                <div class="flex items-center gap-3">
+                    <div id="urgency-icon-bg" class="w-10 h-10 rounded-full bg-amber-500 text-white flex items-center justify-center shrink-0 font-bold">
+                        <i data-lucide="alert-circle" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs uppercase font-bold tracking-wider opacity-80">Recommended Action Level</span>
+                        <h3 id="urgency-title" class="text-lg font-bold">Schedule Veterinary Appointment</h3>
+                    </div>
+                </div>
+                <div id="urgency-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-200 text-amber-800 border border-amber-300">
+                    Moderate Risk
+                </div>
+            </div>
+
+            <!-- Patient Summary Bar -->
+            <div class="bg-slate-50 rounded-xl p-4 mb-6 border border-slate-200 flex flex-wrap justify-between items-center text-xs text-slate-600 gap-2">
+                <div><strong>Patient:</strong> <span id="res-pet-name">Buddy</span> (<span id="res-pet-species">Dog</span>)</div>
+                <div><strong>Age:</strong> <span id="res-pet-age">3 yrs</span></div>
+                <div><strong>Weight:</strong> <span id="res-pet-weight">12 kg</span></div>
+                <div><strong>Onset:</strong> <span id="res-pet-duration">1-3 days</span></div>
+            </div>
+
+            <!-- Grid Layout for Diagnosis & Action Plan -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 mb-8">
+                
+                <!-- Primary Differential Diagnosis (7 cols) -->
+                <div class="md:col-span-7 space-y-4">
+                    <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                        <i data-lucide="stethoscope" class="w-5 h-5 text-blue-600"></i> Differential Diagnoses
+                    </h3>
+
+                    <!-- Dynamic List of Matched Conditions -->
+                    <div id="diagnosis-results-list" class="space-y-3">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+
+                <!-- Care Protocol & Red Flags (5 cols) -->
+                <div class="md:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base mb-3 flex items-center gap-2">
+                            <i data-lucide="clipboard-list" class="w-5 h-5 text-emerald-600"></i> Immediate Care Plan
+                        </h3>
+                        <ul id="care-protocol-list" class="space-y-2 text-xs sm:text-sm text-slate-700 list-disc list-inside">
+                            <!-- Filled by JS -->
+                        </ul>
+                    </div>
+
+                    <div class="mt-6 pt-4 border-t border-slate-200">
+                        <span class="text-xs font-bold text-rose-700 flex items-center gap-1 mb-1">
+                            <i data-lucide="bell" class="w-3.5 h-3.5"></i> Watch for Escalation:
+                        </span>
+                        <p class="text-xs text-slate-500 leading-relaxed" id="escalation-notes">
+                            If symptoms worsen over the next 12 hours or pet stops drinking water completely, seek immediate care.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Actions Footer -->
+            <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-100">
+                <button onclick="goToStep(3)" class="text-slate-500 hover:text-slate-700 text-sm font-medium flex items-center gap-1">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i> Adjust Symptoms
+                </button>
+
+                <div class="flex gap-3">
+                    <button onclick="exportSummaryPDF()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl flex items-center gap-2 shadow transition">
+                        <i data-lucide="download" class="w-4 h-4"></i> Export Vet Report (PDF)
+                    </button>
+                    <button onclick="resetWizard()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl flex items-center gap-2 shadow transition">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i> New Assessment
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- TOXICITY LOOKUP MODAL -->
+    <div id="toxicity-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 relative">
+            <button onclick="toggleToxicityModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="flex items-center gap-2 text-amber-600 mb-2">
+                <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                <h3 class="font-bold text-lg text-slate-900">Common Pet Toxicity Quick-Check</h3>
+            </div>
+            <p class="text-xs text-slate-500 mb-4">Check toxic hazards for dogs & cats by weight.</p>
+
+            <div class="space-y-4 text-sm">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Select Ingested Item</label>
+                    <select id="tox-item" onchange="calcToxicity()" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white">
+                        <option value="chocolate_dark">Dark Chocolate / Cocoa</option>
+                        <option value="grapes">Grapes / Raisins</option>
+                        <option value="lilies">Lily Plant (Cats)</option>
+                        <option value="xylitol">Xylitol (Sugar-free gum)</option>
+                        <option value="rat_poison">Rodenticide / Rat Poison</option>
+                    </select>
+                </div>
+
+                <div id="tox-result-box" class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-2">
+                    <!-- Updated by JS -->
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-end">
+                <button onclick="toggleToxicityModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium text-xs rounded-lg">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-auto bg-white border-t border-slate-200 py-4 px-6 text-center text-xs text-slate-400">
+        <p>PetCare AI Expert System Prototype • Educational Diagnostic Decision Support Tool • Always Consult a Certified Veterinarian</p>
+    </footer>
+
+    <!-- JavaScript Logic & Rules Engine -->
+    <script>
+        // Global State
+        let currentStep = 1;
+        let selectedSpecies = 'dog';
+        let currentRegion = 'head';
+        let selectedSymptoms = [];
+
+        // Dynamic Questions Data Matrix
+        const SYMPTOM_DATA = {
+            head: [
+                { id: 'eye_discharge', label: 'Cloudy eye discharge or redness', risk: 2 },
+                { id: 'ear_scratching', label: 'Frequent head shaking or ear scratching', risk: 2 },
+                { id: 'nasal_discharge', label: 'Nasal discharge (sneezing / congestion)', risk: 2 },
+                { id: 'head_tilt', label: 'Head tilt or loss of balance', risk: 4 },
+                { id: 'drooling', label: 'Excessive drooling or difficulty swallowing', risk: 3 }
+            ],
+            digestive: [
+                { id: 'vomiting_single', label: 'Single episode of vomiting', risk: 2 },
+                { id: 'vomiting_multiple', label: 'Repeated vomiting (multiple times in 24h)', risk: 4 },
+                { id: 'diarrhea_mild', label: 'Soft stools or mild diarrhea', risk: 2 },
+                { id: 'diarrhea_bloody', label: 'Bloody or black tarry stools', risk: 5 },
+                { id: 'appetite_loss', label: 'Total loss of appetite (> 24 hours)', risk: 3 }
+            ],
+            skin: [
+                { id: 'scratching_intense', label: 'Intense scratching or biting coat', risk: 1 },
+                { id: 'hair_loss', label: 'Patchy hair loss or red skin lesions', risk: 2 },
+                { id: 'fleas_visible', label: 'Visible fleas or black flea dirt on skin', risk: 1 },
+                { id: 'lumps', label: 'New skin lumps, bumps, or swelling', risk: 2 }
+            ],
+            limbs: [
+                { id: 'limping', label: 'Limping or favoring one leg', risk: 2 },
+                { id: 'joint_stiffness', label: 'Stiffness getting up after resting', risk: 2 },
+                { id: 'paw_licking', label: 'Obsessive licking of paws or swollen pads', risk: 2 },
+                { id: 'reluctant_jump', label: 'Reluctance to jump or walk stairs', risk: 2 }
+            ]
+        };
+
+        // Initialize Lucide Icons & Event Handlers
+        window.onload = function() {
+            lucide.createIcons();
+            renderSymptomQuestions();
+            setupBodyMapInteractivity();
+            calcToxicity();
+        };
+
+        // Species Selection Handler
+        function selectSpecies(species) {
+            selectedSpecies = species;
+            document.querySelectorAll('.species-btn').forEach(btn => {
+                btn.classList.remove('active', 'border-blue-600', 'bg-blue-50/50');
+                btn.classList.add('border-slate-200');
+            });
+            const activeBtn = document.getElementById(`species-${species}`);
+            if (activeBtn) {
+                activeBtn.classList.add('active', 'border-blue-600', 'bg-blue-50/50');
+            }
+        }
+
+        // Stepper Navigation Logic
+        function goToStep(stepNumber) {
+            // Hide current step
+            document.getElementById(`step-${currentStep}`).classList.add('hidden');
+            
+            // Show new step
+            currentStep = stepNumber;
+            document.getElementById(`step-${currentStep}`).classList.remove('hidden');
+
+            // Update Progress Bar UI
+            const progressBar = document.getElementById('progress-bar');
+            const percent = ((stepNumber - 1) / 3) * 100;
+            progressBar.style.width = `${percent}%`;
+
+            // Update Step Buttons
+            for (let i = 1; i <= 4; i++) {
+                const btn = document.getElementById(`step-btn-${i}`);
+                if (i <= stepNumber) {
+                    btn.classList.remove('bg-slate-200', 'text-slate-500');
+                    btn.classList.add('bg-blue-600', 'text-white');
+                } else {
+                    btn.classList.remove('bg-blue-600', 'text-white');
+                    btn.classList.add('bg-slate-200', 'text-slate-500');
+                }
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Triage Screener Safety Logic
+        function handleTriageNext() {
+            const checkedCount = document.querySelectorAll('#triage-options input[type="checkbox"]:checked').length;
+            const alertBox = document.getElementById('triage-emergency-alert');
+            
+            if (checkedCount > 0) {
+                alertBox.classList.remove('hidden');
+            } else {
+                alertBox.classList.add('hidden');
+                goToStep(3);
+            }
+        }
+
+        // Body Map Interaction Setup
+        function setupBodyMapInteractivity() {
+            const bodyParts = document.querySelectorAll('.body-part');
+            bodyParts.forEach(part => {
+                part.addEventListener('click', function() {
+                    const id = this.getAttribute('id');
+                    if (id.includes('ears') || id.includes('head') || id.includes('eyes') || id.includes('mouth')) {
+                        setBodyRegion('head');
+                    } else if (id.includes('abdomen')) {
+                        setBodyRegion('digestive');
+                    } else if (id.includes('paws')) {
+                        setBodyRegion('limbs');
+                    } else if (id.includes('coat')) {
+                        setBodyRegion('skin');
+                    }
+                });
+            });
+        }
+
+        // Region Tab Selector
+        function setBodyRegion(region) {
+            currentRegion = region;
+            
+            // Update Tab UI
+            document.querySelectorAll('.region-tab').forEach(tab => {
+                tab.classList.remove('bg-blue-600', 'text-white');
+                tab.classList.add('bg-slate-100', 'text-slate-600');
+            });
+            const activeTab = document.getElementById(`tab-${region}`);
+            if (activeTab) {
+                activeTab.classList.remove('bg-slate-100', 'text-slate-600');
+                activeTab.classList.add('bg-blue-600', 'text-white');
+            }
+
+            // Update Label
+            const zoneLabel = document.getElementById('current-zone-label');
+            const labels = { head: 'Head, Eyes & Ears', digestive: 'Abdomen & Digestive System', skin: 'Skin & Coat', limbs: 'Paws & Limbs' };
+            zoneLabel.innerText = `Active Zone: ${labels[region]}`;
+
+            renderSymptomQuestions();
+        }
+
+        // Render Symptom Questions dynamically
+        function renderSymptomQuestions() {
+            const container = document.getElementById('symptom-questions-container');
+            container.innerHTML = '';
+
+            const questions = SYMPTOM_DATA[currentRegion] || [];
+            questions.forEach(q => {
+                const isChecked = selectedSymptoms.includes(q.id);
+                const div = document.createElement('div');
+                div.className = `p-3 rounded-xl border ${isChecked ? 'border-blue-500 bg-blue-50/40' : 'border-slate-200 hover:border-slate-300'} flex items-center justify-between cursor-pointer transition`;
+                div.onclick = (e) => {
+                    if (e.target.tagName !== 'INPUT') {
+                        const cb = div.querySelector('input');
+                        cb.checked = !cb.checked;
+                        toggleSymptom(q.id, cb.checked);
+                    }
+                };
+
+                div.innerHTML = `
+                    <span class="text-xs sm:text-sm font-medium text-slate-700">${q.label}</span>
+                    <input type="checkbox" value="${q.id}" ${isChecked ? 'checked' : ''} onchange="toggleSymptom('${q.id}', this.checked)" class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500">
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function toggleSymptom(id, checked) {
+            if (checked) {
+                if (!selectedSymptoms.includes(id)) selectedSymptoms.push(id);
+            } else {
+                selectedSymptoms = selectedSymptoms.filter(item => item !== id);
+            }
+            renderSymptomQuestions();
+        }
+
+        // INFERENCE ENGINE: Rules & Confidence Scoring
+        function runInferenceEngine() {
+            const petName = document.getElementById('pet-name').value || 'Pet';
+            const age = document.getElementById('pet-age').value;
+            const weight = document.getElementById('pet-weight').value;
+            const duration = document.getElementById('symptom-duration').value;
+
+            // Update Result Header Summary
+            document.getElementById('res-pet-name').innerText = petName;
+            document.getElementById('res-pet-species').innerText = selectedSpecies.toUpperCase();
+            document.getElementById('res-pet-age').innerText = `${age} yrs`;
+            document.getElementById('res-pet-weight').innerText = `${weight} kg`;
+            document.getElementById('res-pet-duration').innerText = duration.replace('_', ' ');
+
+            // Calculate Diagnoses based on Rule Engine Logic Matrix
+            let results = [];
+            let urgencyLevel = 'home_care'; // home_care, vet_visit, emergency
+
+            // Rule 1: Ear Infection (Otitis Externa)
+            if (selectedSymptoms.includes('ear_scratching') || selectedSymptoms.includes('head_tilt')) {
+                let conf = 75;
+                if (selectedSymptoms.includes('ear_scratching') && selectedSymptoms.includes('head_tilt')) conf = 90;
+                results.push({
+                    title: 'Otitis Externa (Ear Infection / Mites)',
+                    confidence: conf,
+                    desc: 'Inflammation or yeast/bacterial infection of the ear canal. Common in flap-eared dogs and outdoors cats.'
+                });
+                urgencyLevel = 'vet_visit';
+            }
+
+            // Rule 2: Dietary Indiscretion vs Gastroenteritis
+            if (selectedSymptoms.includes('vomiting_single') || selectedSymptoms.includes('diarrhea_mild')) {
+                results.push({
+                    title: 'Mild Acute Gastroenteritis',
+                    confidence: 80,
+                    desc: 'Stomach upset typically caused by sudden diet change, table scraps, or minor indiscretion.'
+                });
+            }
+
+            if (selectedSymptoms.includes('vomiting_multiple') || selectedSymptoms.includes('diarrhea_bloody') || selectedSymptoms.includes('appetite_loss')) {
+                let conf = 85;
+                if (selectedSymptoms.includes('diarrhea_bloody')) conf = 95;
+                results.push({
+                    title: 'Severe Gastroenteritis / Possible Obstruction',
+                    confidence: conf,
+                    desc: 'High risk of dehydration, systemic infection, or foreign body intestinal blockage.'
+                });
+                urgencyLevel = 'emergency';
+            }
+
+            // Rule 3: Conjunctivitis / Ocular Strain
+            if (selectedSymptoms.includes('eye_discharge')) {
+                results.push({
+                    title: 'Conjunctivitis / Corneal Irritation',
+                    confidence: 70,
+                    desc: 'Bacterial/viral irritation of the eye membrane or minor scratch.'
+                });
+                if (urgencyLevel !== 'emergency') urgencyLevel = 'vet_visit';
+            }
+
+            // Rule 4: Flea Allergy Dermatitis / Skin Lesions
+            if (selectedSymptoms.includes('scratching_intense') || selectedSymptoms.includes('fleas_visible') || selectedSymptoms.includes('hair_loss')) {
+                results.push({
+                    title: 'Flea Allergy Dermatitis (FAD) or Mange',
+                    confidence: 85,
+                    desc: 'Hypersensitivity reaction to flea bites or localized dermal parasitic infestation.'
+                });
+            }
+
+            // Fallback default diagnosis if symptoms selected are sparse
+            if (results.length === 0) {
+                results.push({
+                    title: 'Nonspecific Mild Malaise',
+                    confidence: 60,
+                    desc: 'Symptoms are generalized. Close monitoring recommended over the next 24 hours.'
+                });
+            }
+
+            // Sort Results by Confidence Score
+            results.sort((a, b) => b.confidence - a.confidence);
+
+            // Render Results UI
+            renderDiagnosisResults(results, urgencyLevel);
+            goToStep(4);
+        }
+
+        // Render Results Dashboard
+        function renderDiagnosisResults(results, urgencyLevel) {
+            const listContainer = document.getElementById('diagnosis-results-list');
+            listContainer.innerHTML = '';
+
+            results.forEach(res => {
+                const div = document.createElement('div');
+                div.className = 'border border-slate-200 rounded-xl p-4 bg-white shadow-sm';
+                div.innerHTML = `
+                    <div class="flex items-center justify-between mb-1">
+                        <h4 class="font-bold text-slate-800 text-sm sm:text-base">${res.title}</h4>
+                        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${res.confidence > 80 ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'}">
+                            ${res.confidence}% Match
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed">${res.desc}</p>
+                `;
+                listContainer.appendChild(div);
+            });
+
+            // Update Urgency Banner Status
+            const banner = document.getElementById('urgency-banner');
+            const iconBg = document.getElementById('urgency-icon-bg');
+            const title = document.getElementById('urgency-title');
+            const badge = document.getElementById('urgency-badge');
+            const careList = document.getElementById('care-protocol-list');
+
+            if (urgencyLevel === 'emergency') {
+                banner.className = 'rounded-xl p-5 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-rose-50 border border-rose-200 text-rose-900';
+                iconBg.className = 'w-10 h-10 rounded-full bg-rose-600 text-white flex items-center justify-center shrink-0 font-bold';
+                title.innerText = 'Prompt Veterinary Care Needed';
+                badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-200 text-rose-800 border border-rose-300';
+                badge.innerText = 'High Risk';
+                careList.innerHTML = `
+                    <li>Isolate pet in a quiet, warm room away from other animals.</li>
+                    <li>Withhold solid food for 12 hours; offer small sips of fresh water.</li>
+                    <li>Call local emergency clinic before traveling so they prepare triage.</li>
+                    <li>Do not administer human medications (e.g. Tylenol is toxic).</li>
+                `;
+            } else if (urgencyLevel === 'vet_visit') {
+                banner.className = 'rounded-xl p-5 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-amber-50 border border-amber-200 text-amber-900';
+                iconBg.className = 'w-10 h-10 rounded-full bg-amber-500 text-white flex items-center justify-center shrink-0 font-bold';
+                title.innerText = 'Schedule Routine Vet Appointment';
+                badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-200 text-amber-800 border border-amber-300';
+                badge.innerText = 'Moderate Risk';
+                careList.innerHTML = `
+                    <li>Book a routine examination with your vet within 24–48 hours.</li>
+                    <li>Prevent pet from scratching affected zones (use an Elizabethan collar if available).</li>
+                    <li>Keep a simple log of drinking and stool habits.</li>
+                `;
+            } else {
+                banner.className = 'rounded-xl p-5 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-emerald-50 border border-emerald-200 text-emerald-900';
+                iconBg.className = 'w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 font-bold';
+                title.innerText = 'Home Care & Monitoring';
+                badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-200 text-emerald-800 border border-emerald-300';
+                badge.innerText = 'Low Risk';
+                careList.innerHTML = `
+                    <li>Provide bland diet (boiled chicken & plain white rice).</li>
+                    <li>Ensure constant access to clean drinking water.</li>
+                    <li>Re-evaluate in 24 hours if symptoms persist.</li>
+                `;
+            }
+        }
+
+        // Toxicity Calculator Modal Logic
+        function toggleToxicityModal() {
+            const modal = document.getElementById('toxicity-modal');
+            modal.classList.toggle('hidden');
+        }
+
+        function calcToxicity() {
+            const item = document.getElementById('tox-item').value;
+            const resBox = document.getElementById('tox-result-box');
+
+            const data = {
+                chocolate_dark: { level: 'High Risk', text: 'Dark chocolate contains high theobromine levels. Can induce arrhythmias & seizures in dogs.' },
+                grapes: { level: 'Severe / Toxic', text: 'Grapes and raisins can trigger sudden acute kidney failure even in small quantities.' },
+                lilies: { level: 'CRITICAL (Cats)', text: 'All lily parts are extremely nephrotoxic to cats. Seek emergency veterinary care immediately!' },
+                xylitol: { level: 'Critical Risk', text: 'Triggers rapid, severe hypoglycemia and liver failure in dogs within 30-60 mins.' },
+                rat_poison: { level: 'Severe Emergency', text: 'Anticoagulant rodenticides cause severe internal bleeding. Vet attention required immediately.' }
+            };
+
+            const info = data[item];
+            resBox.innerHTML = `
+                <div class="font-bold text-amber-800 flex items-center justify-between">
+                    <span>Hazard Rating:</span>
+                    <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">${info.level}</span>
+                </div>
+                <p class="text-slate-700 leading-relaxed">${info.text}</p>
+            `;
+        }
+
+        // Export PDF / Vet Summary Log
+        function exportSummaryPDF() {
+            const petName = document.getElementById('pet-name').value || 'Pet';
+            const species = selectedSpecies.toUpperCase();
+            const date = new Date().toLocaleDateString();
+
+            const summaryText = `
+PETCARE DIAGNOSTIC SUMMARY LOG
+Date: ${date}
+----------------------------------------
+Patient: ${petName} (${species})
+Selected Symptoms: ${selectedSymptoms.join(', ') || 'General Check'}
+
+SUMMARY RECOMMENDATION:
+Diagnostic report generated via PetCare Expert System. Please review with attending veterinarian.
+            `;
+
+            // Simple text download fallback for web iframe
+            const element = document.createElement('a');
+            const file = new Blob([summaryText], {type: 'text/plain'});
+            element.href = URL.createObjectURL(file);
+            element.download = `${petName}_Vet_Summary.txt`;
+            document.body.appendChild(element);
+            element.click();
+            document.body.removeChild(element);
+        }
+
+        // Reset Form Wizard
+        function resetWizard() {
+            selectedSymptoms = [];
+            document.querySelectorAll('#triage-options input[type="checkbox"]').forEach(cb => cb.checked = false);
+            document.getElementById('triage-emergency-alert').classList.add('hidden');
+            goToStep(1);
+        }
+    </script>
+</body>
+</html>
